@@ -148,6 +148,7 @@ password = "alist-app-password"
 同步命令：
 
 ```bash
+pwm sync
 pwm sync status
 pwm sync pull
 pwm sync push
@@ -155,6 +156,7 @@ pwm sync push
 
 说明：
 
+- `pwm sync`：自动判断本地和远端变化，日常同步优先使用这个命令。
 - `pwm sync status`：查看本地密码库、远端文件和上次同步状态的差异。
 - `pwm sync push`：上传本地 `~/.config/pwm/pwm.dat`。
 - `pwm sync pull`：下载远端密码库并覆盖本地文件，覆盖前会备份为 `pwm.dat.bak`。
@@ -165,7 +167,7 @@ pwm sync push
 ~/.config/pwm/sync-state.json
 ```
 
-如果检测到本地和远端都发生变化，`pull` 和 `push` 会拒绝覆盖。当前版本不做自动合并。
+如果是第一次同步且本地和远端都已有密码库，`pwm sync` 会要求使用 `pwm sync pull` 或 `pwm sync push` 明确选择同步方向。如果检测到本地和远端都发生变化，`pwm sync`、`pull` 和 `push` 都会拒绝覆盖。当前版本不做自动合并。
 
 ## 安全说明
 

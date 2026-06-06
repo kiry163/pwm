@@ -26,6 +26,7 @@ type RemoteInfo struct {
 
 type SyncState struct {
 	LocalSHA256        string `json:"local_sha256"`
+	RemoteSHA256       string `json:"remote_sha256"`
 	RemoteETag         string `json:"remote_etag"`
 	RemoteLastModified string `json:"remote_last_modified"`
 }
@@ -42,6 +43,11 @@ func FileSHA256(path string) (string, error) {
 		return "", err
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+func BytesSHA256(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
 }
 
 func LoadState(path string) (SyncState, error) {
@@ -71,9 +77,9 @@ func SaveState(path string, state SyncState) error {
 	return os.WriteFile(path, data, 0600)
 }
 
-func ClassifyStatus(previous SyncState, currentLocalSHA string, currentRemote RemoteInfo) Status {
+func ClassifyStatus(previous SyncState, currentLocalSHA, currentRemoteSHA string) Status {
 	localChanged := previous.LocalSHA256 != "" && previous.LocalSHA256 != currentLocalSHA
-	remoteChanged := previous.remoteVersion() != "" && previous.remoteVersion() != remoteVersion(currentRemote)
+	remoteChanged := previous.RemoteSHA256 != "" && previous.RemoteSHA256 != currentRemoteSHA
 
 	if localChanged && remoteChanged {
 		return StatusConflict
@@ -87,24 +93,11 @@ func ClassifyStatus(previous SyncState, currentLocalSHA string, currentRemote Re
 	return StatusInSync
 }
 
-func NewState(localSHA string, remote RemoteInfo) SyncState {
+func NewState(localSHA, remoteSHA string, remote RemoteInfo) SyncState {
 	return SyncState{
 		LocalSHA256:        localSHA,
+		RemoteSHA256:       remoteSHA,
 		RemoteETag:         remote.ETag,
 		RemoteLastModified: remote.LastModified,
 	}
-}
-
-func (s SyncState) remoteVersion() string {
-	if s.RemoteETag != "" {
-		return s.RemoteETag
-	}
-	return s.RemoteLastModified
-}
-
-func remoteVersion(info RemoteInfo) string {
-	if info.ETag != "" {
-		return info.ETag
-	}
-	return info.LastModified
 }

@@ -25,8 +25,9 @@ func TestFileSHA256(t *testing.T) {
 func TestSyncStateRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "sync-state.json")
 	state := SyncState{
-		LocalSHA256: "local",
-		RemoteETag:  "etag",
+		LocalSHA256:  "local",
+		RemoteSHA256: "remote",
+		RemoteETag:   "etag",
 	}
 
 	if err := SaveState(path, state); err != nil {
@@ -36,16 +37,16 @@ func TestSyncStateRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadState() error = %v", err)
 	}
-	if loaded.LocalSHA256 != "local" || loaded.RemoteETag != "etag" {
+	if loaded.LocalSHA256 != "local" || loaded.RemoteSHA256 != "remote" || loaded.RemoteETag != "etag" {
 		t.Fatalf("loaded state = %#v", loaded)
 	}
 }
 
 func TestClassifyStatusDetectsConflict(t *testing.T) {
 	status := ClassifyStatus(SyncState{
-		LocalSHA256: "old-local",
-		RemoteETag:  "old-remote",
-	}, "new-local", RemoteInfo{ETag: "new-remote"})
+		LocalSHA256:  "old-local",
+		RemoteSHA256: "old-remote",
+	}, "new-local", "new-remote")
 
 	if status != StatusConflict {
 		t.Fatalf("status = %s, want %s", status, StatusConflict)
@@ -54,9 +55,9 @@ func TestClassifyStatusDetectsConflict(t *testing.T) {
 
 func TestClassifyStatusDetectsLocalOnlyChange(t *testing.T) {
 	status := ClassifyStatus(SyncState{
-		LocalSHA256: "old-local",
-		RemoteETag:  "same-remote",
-	}, "new-local", RemoteInfo{ETag: "same-remote"})
+		LocalSHA256:  "old-local",
+		RemoteSHA256: "same-remote",
+	}, "new-local", "same-remote")
 
 	if status != StatusLocalChanged {
 		t.Fatalf("status = %s, want %s", status, StatusLocalChanged)
@@ -65,11 +66,23 @@ func TestClassifyStatusDetectsLocalOnlyChange(t *testing.T) {
 
 func TestClassifyStatusDetectsRemoteOnlyChange(t *testing.T) {
 	status := ClassifyStatus(SyncState{
-		LocalSHA256: "same-local",
-		RemoteETag:  "old-remote",
-	}, "same-local", RemoteInfo{ETag: "new-remote"})
+		LocalSHA256:  "same-local",
+		RemoteSHA256: "old-remote",
+	}, "same-local", "new-remote")
 
 	if status != StatusRemoteChanged {
 		t.Fatalf("status = %s, want %s", status, StatusRemoteChanged)
+	}
+}
+
+func TestClassifyStatusIgnoresRemoteMetadataChangesWhenHashMatches(t *testing.T) {
+	status := ClassifyStatus(SyncState{
+		LocalSHA256:  "same-local",
+		RemoteSHA256: "same-remote",
+		RemoteETag:   "old-etag",
+	}, "same-local", "same-remote")
+
+	if status != StatusInSync {
+		t.Fatalf("status = %s, want %s", status, StatusInSync)
 	}
 }
